@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+import toast from 'react-hot-toast';
 
 const DEMO_PETS = [
   { _id: '1', name: 'Bruno', species: 'Dog', breed: 'Golden Retriever', age: '3 yrs', weight: '28 kg', status: 'Healthy' },
@@ -23,25 +25,21 @@ export default function UserDashboard() {
 
   // Sync with backend if available while keeping instant demo data ready
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
+    if (!auth.token) return;
 
-    const headers = { Authorization: `Bearer ${token}` };
-
-    fetch('http://localhost:5000/api/pets', { headers })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) setPets(data);
+    Promise.all([api.get('/pets'), api.get('/records')])
+      .then(([petsResponse, recordsResponse]) => {
+        if (Array.isArray(petsResponse.data) && petsResponse.data.length > 0) {
+          setPets(petsResponse.data);
+        }
+        if (Array.isArray(recordsResponse.data) && recordsResponse.data.length > 0) {
+          setRecords(recordsResponse.data);
+        }
       })
-      .catch(() => {});
-
-    fetch('http://localhost:5000/api/records', { headers })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) setRecords(data);
-      })
-      .catch(() => {});
-  }, []);
+      .catch((error) => {
+        toast.error(error.response?.data?.message || 'Could not sync dashboard data.');
+      });
+  }, [auth.token]);
 
   // Computed metrics
   const totalPets = pets.length;
