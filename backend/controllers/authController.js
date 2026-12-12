@@ -4,9 +4,11 @@ const Pet = require('../models/Pet');
 const HealthRecord = require('../models/HealthRecord');
 
 const generateToken = (id, role) => {
-  return jwt.sign({ id, role }, process.env.JWT_SECRET || 'pawhealth_expo_secret_2026', {
-    expiresIn: '7d',
-  });
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable is required');
+  }
+
+  return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
 
 exports.registerUser = async (req, res) => {
